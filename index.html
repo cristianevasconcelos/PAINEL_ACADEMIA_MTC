@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPR | Departamento de Academia MTC</title>
+    <!-- Bibliotecas Core -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --p: #005088; --pl: #EFF6FF; --s: #64748B; --bg: #F8FAFC; --c: #FFFFFF; --b: #E2E8F0; --suc: #059669; --warn: #D97706; --dan: #DC2626; --dk: #0F172A; --purp: #7C3AED; }
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; color: var(--dk); }
+        
+        /* CABEÇALHO INSTITUCIONAL EXECUTIVO (MTC) */
+        .header-banner { background: linear-gradient(90deg, #005088 0%, #003a66 100%); height: 90px; width: 100%; display: flex; align-items: center; padding: 0 35px; color: white; flex-shrink: 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 20; }
+        .header-logos { display: flex; align-items: center; gap: 15px; border-right: 1px solid rgba(255,255,255,0.2); padding-right: 25px; margin-right: 25px; height: 50px; }
+        .logo-shield { height: 45px; filter: brightness(0) invert(1); }
+        .logo-90-container { display: flex; align-items: center; gap: 6px; }
+        .logo-90-num { font-size: 42px; font-weight: 900; letter-spacing: -1px; line-height: 1; }
+        .logo-90-text { font-size: 10px; font-weight: 700; line-height: 1.2; letter-spacing: 0.5px; }
+        .header-text h1 { font-size: 22px; margin: 0; font-weight: 800; letter-spacing: -0.5px; }
+        .header-text p { font-size: 12px; margin: 4px 0 0 0; opacity: 0.85; font-weight: 400; }
+
+        /* ESTRUTURA DO CORPO */
+        .content-wrapper { display: flex; flex: 1; overflow: hidden; }
+
+        /* SIDEBAR */
+        .sidebar { width: 280px; background: var(--c); border-right: 1px solid var(--b); display: flex; flex-direction: column; padding: 25px 20px; overflow-y: auto; z-index: 10; box-shadow: 2px 0 10px rgba(0,0,0,0.02); }
+        .up-box { display: flex; flex-direction: column; gap: 10px; margin-bottom: 25px; padding-bottom: 25px; border-bottom: 1px solid var(--b); }
+        .btn { color: #fff; padding: 10px 15px; border-radius: 6px; font-weight: 600; cursor: pointer; border: none; font-size: 12px; transition: 0.2s; text-align: left; }
+        .btn-op { background: var(--p); } .btn-mat { background: var(--suc); } .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .bdg { font-size: 10px; font-weight: 700; padding: 6px; border-radius: 4px; background: #F1F5F9; color: var(--s); text-align: center; margin-top: -5px; }
+        .bdg.ok { background: var(--pl); color: var(--p); } .bdg.ok2 { background: #F0FDF4; color: var(--suc); }
+        
+        .flt h3 { font-size: 11px; text-transform: uppercase; color: var(--s); margin: 0 0 15px 0; font-weight: 700; letter-spacing: 0.5px; }
+        .fg { margin-bottom: 12px; } .fg label { display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: var(--s); }
+        .fg select { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--b); font-size: 12px; outline: none; cursor: pointer; background: var(--c); color: var(--dk); transition: 0.2s;}
+        .fg select:focus { border-color: var(--p); box-shadow: 0 0 0 3px rgba(0, 80, 136, 0.1); }
+        .fg select.ativo { border-color: var(--p); background: var(--pl); color: var(--p); font-weight: 700; }
+
+        /* MAIN CONTENT */
+        .main { flex: 1; padding: 25px 35px; overflow-y: auto; scroll-behavior: smooth; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .top-y { display: inline-flex; align-items: center; gap: 8px; background: var(--c); padding: 10px 15px; border-radius: 8px; border: 1px solid var(--b); box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+        .top-y span { font-size: 12px; font-weight: 700; color: var(--s); text-transform: uppercase; }
+        .y-btn { padding: 6px 16px; border-radius: 20px; border: 1px solid var(--b); background: #f8fafc; color: var(--s); font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .y-btn.ativo { background: var(--p); color: #fff; border-color: var(--p); }
+        
+        .btn-print { background: var(--suc); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: 0.2s; }
+        .btn-print:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        /* KPIs EXECUTIVOS */
+        .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 35px; }
+        .kpi { background: var(--c); padding: 20px 15px; border-radius: 8px; border: 1px solid var(--b); border-top: 4px solid var(--p); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .kpi.c2 { border-top-color: var(--suc); } .kpi.c3 { border-top-color: var(--warn); } .kpi.c4 { border-top-color: var(--dan); } .kpi.c5 { border-top-color: var(--purp); }
+        .k-tit { font-size: 10px; text-transform: uppercase; color: var(--s); margin-bottom: 8px; font-weight: 700; }
+        .k-val { font-size: 26px; font-weight: 800; margin: 0; letter-spacing: -0.5px; color: var(--dk); }
+        .kpi.c1 .k-val { color: var(--p); } .kpi.c2 .k-val { color: var(--suc); } .kpi.c3 .k-val { color: var(--warn); } .kpi.c4 .k-val { color: var(--dan); } .kpi.c5 .k-val { color: var(--purp); }
+        .k-sub { font-size: 11px; color: var(--s); margin-top: 8px; font-weight: 500; }
+
+        /* BARRA MIX DE SETORES */
+        .mix-c { margin-bottom: 35px; background: var(--c); padding: 15px 20px; border-radius: 8px; border: 1px solid var(--b); box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .mix-t { font-size: 11px; color: var(--s); margin-bottom: 12px; font-weight: 700; text-transform: uppercase; }
+        .mix-b { display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: var(--b); margin-bottom: 12px; }
+        .mix-s { height: 100%; transition: width 0.5s ease; border-right: 2px solid white; }
+        .mix-l { display: flex; gap: 15px; font-size: 11px; color: var(--s); font-weight: 600; flex-wrap: wrap; }
+        .m-item { display: flex; align-items: center; gap: 6px; } .m-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+        /* CHARTS E TABELAS */
+        .s-tit { font-size: 14px; text-transform: uppercase; color: var(--dk); font-weight: 800; margin: 30px 0 15px 0; border-bottom: 2px solid var(--b); padding-bottom: 10px; }
+        .c-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 25px; }
+        .card { background: var(--c); padding: 25px; border-radius: 12px; border: 1px solid var(--b); height: 380px; display: flex; flex-direction: column; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .card.f { grid-column: 1 / -1; height: 400px; }
+        .card.auto { height: auto; min-height: 380px; }
+        .c-hdr { font-size: 15px; font-weight: 700; margin-bottom: 20px; color: var(--p); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #F1F5F9; padding-bottom: 12px; }
+        .c-sub { font-size: 11px; color: var(--s); font-weight: 500; text-transform: none; }
+        .c-bdy { flex: 1; position: relative; width: 100%; height: 100%; overflow: auto; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th { text-align: right; padding: 12px 8px; border-bottom: 2px solid var(--b); color: var(--s); font-weight: 700; text-transform: uppercase; font-size: 10px; }
+        th:first-child { text-align: left; }
+        td { text-align: right; padding: 12px 8px; border-bottom: 1px solid var(--b); font-weight: 600; }
+        td:first-child { text-align: left; color: var(--p); font-weight: 700; }
+        .tbdg { display: inline-block; padding: 4px 10px; border-radius: 12px; background: var(--bg); color: var(--dk); font-weight: 700; font-size: 10px; border: 1px solid var(--b); }
+        .vp { color: var(--suc); } .vn { color: var(--dan); }
+        tr.tot td { font-weight: 800; border-top: 2px solid var(--b); background: #F1F5F9; color: var(--p); }
+
+        #load { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.95); z-index: 9999; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(4px); }
+        .spin { width: 60px; height: 60px; border: 5px solid var(--b); border-top-color: var(--p); border-radius: 50%; animation: sp 0.8s linear infinite; margin-bottom: 20px; }
+        @keyframes sp { 100% { transform: rotate(360deg); } }
+
+        /* ======================================================================
+           O MOTOR DE IMPRESSÃO PERFEITO (PDF / A4 PAISAGEM)
+           ====================================================================== */
+        @media print {
+            @page { size: A4 landscape; margin: 10mm; }
+            body, html { width: 100%; height: auto !important; overflow: visible !important; background: #fff !important; }
+            .sidebar, .btn-print { display: none !important; } 
+            .content-wrapper { display: block !important; height: auto !important; overflow: visible !important; }
+            .main { padding: 0 !important; width: 100% !important; height: auto !important; overflow: visible !important; display: block !important; }
+            
+            /* Remove a grade para empilhar TUDO e evitar esmagamento horizontal no papel A4 */
+            .c-grid { display: block !important; width: 100% !important; }
+            
+            /* As caixas agora esticam para acomodar tudo, impossibilitando sobreposições */
+            .card { 
+                width: 100% !important; 
+                display: block !important; 
+                height: auto !important; 
+                min-height: min-content !important;
+                margin-bottom: 40px !important; 
+                overflow: visible !important; 
+                border: 1px solid #E2E8F0 !important; 
+                box-shadow: none !important; 
+                page-break-inside: auto !important; 
+                break-inside: auto !important;
+            }
+            
+            /* O corpo do cartão onde o gráfico é desenhado */
+            .c-bdy { 
+                display: block !important;
+                position: relative !important; 
+                height: auto !important; 
+                min-height: 350px !important; /* Altura padrão garantida */
+                overflow: visible !important; 
+            }
+
+            /* Protege títulos e tabelas de cortes agressivos */
+            .c-hdr { page-break-after: avoid !important; }
+            table { width: 100% !important; page-break-inside: auto !important; }
+            tr { page-break-inside: avoid !important; page-break-after: auto !important; }
+            
+            /* Força cores exatas no PDF */
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            .header-banner { position: relative !important; height: 80px !important; padding: 0 15px !important; margin-bottom: 25px !important; page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="load">
+    <div class="spin"></div>
+    <div id="ltxt" style="font-weight:700; font-size:16px; color:var(--p);">Processando dados exatos...</div>
+</div>
+
+<div class="header-banner">
+    <div class="header-logos">
+        <svg class="logo-shield" viewBox="0 0 24 30" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C12 0 3 3 3 9C3 18 12 30 12 30C12 30 21 18 21 9C21 3 12 0 12 0ZM12 27.5C8.5 20.5 5 12.5 5 9C5 4.5 12 2.5 12 2.5C12 2.5 19 4.5 19 9C19 12.5 15.5 20.5 12 27.5Z"/></svg>
+        <div class="logo-90-container">
+            <svg class="logo-90" viewBox="0 0 100 45" xmlns="http://www.w3.org/2000/svg">
+                <text x="0" y="38" font-family="Inter" font-weight="800" font-size="42" fill="white">90</text>
+                <text x="52" y="22" font-family="Inter" font-size="11" font-weight="700" fill="white">ANOS DE</text>
+                <text x="52" y="36" font-family="Inter" font-size="11" font-weight="700" fill="white">HISTÓRIAS</text>
+            </svg>
+        </div>
+    </div>
+    <div class="header-text">
+        <h1>Departamento de Academia</h1>
+        <p>Acompanhamento de volume, assiduidade, faltas e aproveitamento de capacidade.</p>
+    </div>
+</div>
+
+<div class="content-wrapper">
+    <div class="sidebar">
+        <div class="up-box">
+            <button class="btn btn-op" onclick="document.getElementById('fOp').click()">1. Base de Acessos (Catraca)</button>
+            <input type="file" id="fOp" accept=".xlsx, .csv" style="display:none;">
+            <div id="sOp" class="bdg">Aguardando arquivo...</div>
+
+            <button class="btn btn-mat" onclick="document.getElementById('fMat').click()">2. Base de Matrículas</button>
+            <input type="file" id="fMat" accept=".xlsx, .csv" multiple style="display:none;">
+            <div id="sMat" class="bdg">Aguardando arquivo...</div>
+        </div>
+
+        <div class="flt">
+            <h3>Filtros de Segmentação</h3>
+            <div class="fg"><label>Mês</label><select id="f-mes" onchange="run()"><option value="all">Todos</option></select></div>
+            <div class="fg"><label>Setor</label><select id="f-set" onchange="run()"><option value="all">Todos</option></select></div>
+            <div class="fg"><label>Modalidade (Aula)</label><select id="f-mod" onchange="run()"><option value="all">Todas</option></select></div>
+            <div class="fg"><label>Unidade</label><select id="f-uni" onchange="run()"><option value="all">Todas</option></select></div>
+            <div class="fg"><label>Dia da Semana</label><select id="f-dia" onchange="run()"><option value="all">Todos</option></select></div>
+            <div class="fg"><label>Profissional</label><select id="f-pro" onchange="run()"><option value="all">Todos</option></select></div>
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="top-bar">
+            <div class="top-y" id="y-box">
+                <span>SELECIONE O ANO:</span>
+                <button class="y-btn ativo" onclick="setY('all')">Todos</button>
+            </div>
+            <!-- Botão de Imprimir (A4 PDF) -->
+            <button class="btn-print" onclick="window.print()">
+                <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M19 8H5V3H19V8ZM16 11.5C16.83 11.5 17.5 10.83 17.5 10C17.5 9.17 16.83 8.5 16 8.5C15.17 8.5 14.5 9.17 14.5 10C14.5 10.83 15.17 11.5 16 11.5ZM22 11V19H18V23H6V19H2V11C2 9.34 3.34 8 5 8H19C20.66 8 22 9.34 22 11ZM16 17V15H8V17H16Z"/></svg>
+                Imprimir Relatório
+            </button>
+        </div>
+
+        <div class="kpis">
+            <div class="kpi c1"><div class="k-tit">TOTAL DE ACESSOS</div><p class="k-val" id="k-par">0</p><div class="k-sub">Presenças físicas nas aulas</div></div>
+            <div class="kpi c2"><div class="k-tit">Nº SESSÕES (AULAS)</div><p class="k-val" id="k-ses">0</p><div class="k-sub">Volume oferecido</div></div>
+            <div class="kpi c3"><div class="k-tit">% OCUPAÇÃO</div><p class="k-val" id="k-oc">0%</p><div class="k-sub" id="k-cap">Capacidade Total: -</div></div>
+            <div class="kpi c1"><div class="k-tit">ALUNOS MATRICULADOS</div><p class="k-val" id="k-mat">-</p><div class="k-sub">Média de planos ativos</div></div>
+            <div class="kpi c5"><div class="k-tit">MÉDIA ACESSOS/ALUNO</div><p class="k-val" id="k-frq">-</p><div class="k-sub">Frequência mensal</div></div>
+            <div class="kpi c4"><div class="k-tit">FALTAS (NO-SHOW)</div><p class="k-val" id="k-flt">0</p><div class="k-sub">Reservas não utilizadas</div></div>
+        </div>
+
+        <div class="mix-c">
+            <div class="mix-t">Mix por Setor Operacional (Proporção de Acessos)</div>
+            <div class="mix-b" id="mix-bar"></div>
+            <div class="mix-l" id="mix-legend"></div>
+        </div>
+
+        <div class="s-tit">Análise Vertical e Ocupação por Horário</div>
+        <div class="c-grid">
+            <div class="card auto">
+                <div class="c-hdr">Tabela YoY — Acessos por Setor <span class="c-sub" id="sub-tb-yoy">Análise de Crescimento</span></div>
+                <div class="c-bdy"><table id="tb-yoy"></table></div>
+            </div>
+            <div class="card auto">
+                <div class="c-hdr">Ocupação por Horário (%) <span class="c-sub">Eficiência no filtro selecionado</span></div>
+                <div class="c-bdy"><canvas id="cOcHr"></canvas></div>
+            </div>
+        </div>
+
+        <div class="s-tit">Tendência e Composição de Mix</div>
+        <div class="c-grid">
+            <div class="card f"><div class="c-hdr">Sazonalidade de Acessos <span class="c-sub">Curva comparativa anual mês a mês</span></div><div class="c-bdy"><canvas id="cLines"></canvas></div></div>
+        </div>
+        
+        <div class="c-grid">
+            <div class="card f"><div class="c-hdr">Evolução Mensal de Engajamento <span class="c-sub">Matriculados Ativos (Linha) vs Acessos (Barras)</span></div><div class="c-bdy"><canvas id="cEvol"></canvas></div></div>
+        </div>
+        
+        <div class="c-grid">
+            <div class="card f"><div class="c-hdr">Volume de Acessos por Modalidade <span class="c-sub">Composição de Mix Mensal (Barras Empilhadas)</span></div><div class="c-bdy"><canvas id="cMix"></canvas></div></div>
+        </div>
+
+        <div class="s-tit">Comportamento e Performance da Equipe</div>
+        <div class="c-grid">
+            <div class="card"><div class="c-hdr">Acessos por Horário <span class="c-sub">Mapa de Picos (Volume Absoluto)</span></div><div class="c-bdy"><canvas id="cHr"></canvas></div></div>
+            <div class="card"><div class="c-hdr">Acessos por Dia da Semana <span class="c-sub">Volume de acessos diários</span></div><div class="c-bdy"><canvas id="cDia"></canvas></div></div>
+        </div>
+        
+        <div class="c-grid">
+            <div class="card">
+                <div class="c-hdr">Performance Instrutores <span class="c-sub">Ranking Geral por % Ocupação</span></div>
+                <div class="c-bdy" id="box-pro-oc"><div id="wrap-pro-oc" style="position: relative; width: 100%; height: 100%;"><canvas id="cProOc"></canvas></div></div>
+            </div>
+            <div class="card">
+                <div class="c-hdr">Volume por Instrutor <span class="c-sub">Ranking Geral por Acessos Realizados</span></div>
+                <div class="c-bdy" id="box-pro-vol"><div id="wrap-pro-vol" style="position: relative; width: 100%; height: 100%;"><canvas id="cProVol"></canvas></div></div>
+            </div>
+        </div>
+
+        <div class="c-grid" style="margin-top: -4px;">
+             <div class="card f"><div class="c-hdr">Ocupação por Modalidade <span class="c-sub">Ranking de eficiência das aulas (%)</span></div><div class="c-bdy"><canvas id="cModOc"></canvas></div></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let dOp=[], dMat=[], chs={}, gY='all';
+    const pal = ['#005088','#059669','#D97706','#7C3AED','#0891B2','#DC2626','#DB2777','#4F46E5','#EA580C','#65A30D'];
+    
+    const el = id => document.getElementById(id);
+    const setT = (id, txt) => { if (el(id)) el(id).innerText = txt; };
+    const sL = t => { if(el('ltxt')) el('ltxt').innerText = t; if(el('load')) el('load').style.display = 'flex'; };
+    const hL = () => { if(el('load')) el('load').style.display = 'none'; };
+    const cln = v => v ? v.toString().replace(/[\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim() : '';
+    
+    const fmt = n => {
+        if(n === null || n === undefined || isNaN(n)) return '0';
+        return Number.isInteger(n) ? Number(n).toLocaleString('pt-BR') : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+    };
+
+    const bldCh = (id, type, data, options) => {
+        try { if(!el(id)) return; if(chs[id]) chs[id].destroy(); chs[id] = new Chart(el(id), { type, data, options }); } catch(e) { console.error(`Erro no grafico ${id}:`, e); }
+    };
+
+    function mapSetor(str) {
+        let s = str.toLowerCase(); if (s.includes('sorteio')) return [];
+        if (s.includes('combo')) return ['Atv Coletivas', 'Musculação', 'Yoga'];
+        if (s.includes('acqua') || s.includes('ginastica') || s.includes('hidro') || s.includes('coletiva') || s.includes('atv') || s.includes('mat')) return ['Atv Coletivas'];
+        if (s.includes('corpomente') || s.includes('yoga') || s.includes('ioga')) return ['Yoga'];
+        if (s.includes('muscula')) return ['Musculação']; 
+        if (s.includes('pilat')) {
+            if (s.includes('flex')) return ['Pilates'];
+            if (s.includes('mat')) return ['Atv Coletivas'];
+            return []; 
+        }
+        return [cln(str)];
+    }
+
+    el('fOp').addEventListener('change', e => {
+        if (!e.target.files[0]) return; sL('Lendo Base Operacional (Lendo Faltas e Regras)...'); let f = e.target.files[0];
+        const prc = (mx) => {
+            try {
+                let hi = -1; for (let i = 0; i < Math.min(30, mx.length); i++) { if (mx[i] && mx[i].join(' ').toLowerCase().includes('participantes')) { hi = i; break; } }
+                if (hi !== -1) {
+                    let hsOriginal = mx[hi];
+                    let hs = hsOriginal.map(h => h ? h.toString().trim() : ''); dOp = [];
+                    
+                    let aK = hsOriginal[hs.findIndex(k => k.toLowerCase() === 'ano')];
+                    let mK = hsOriginal[hs.findIndex(k => k.toLowerCase() === 'mês' || k.toLowerCase() === 'mes')];
+                    let pK = hsOriginal[hs.findIndex(k => k.toLowerCase().includes('participantes'))];
+                    let cK = hsOriginal[hs.findIndex(k => k.toLowerCase().includes('capacidade'))];
+                    
+                    let fK = hsOriginal.find(h => {
+                        if(!h) return false;
+                        let t = h.toString().toLowerCase().trim();
+                        return t === 'quem reservou a aula, mas faltou.' || 
+                               t === 'quem reservou a aula, mas faltou' || 
+                               t.includes('quem reservou') || 
+                               t === 'faltas';
+                    });
+
+                    let hrK = hsOriginal[hs.findIndex(k => k.toLowerCase().includes('sessões') || k.toLowerCase().includes('horário') || k.toLowerCase().includes('hora'))];
+                    let sK = hsOriginal[hs.findIndex(k => k.toLowerCase() === 'setor')];
+                    let mdK = hsOriginal[hs.findIndex(k => k.toLowerCase() === 'modalidade')];
+                    let dK = hsOriginal[hs.findIndex(k => k.toLowerCase().includes('dia da semana') || k.toLowerCase() === 'dia')];
+                    let proK = hsOriginal[hs.findIndex(k => k.toLowerCase().includes('equipe') || k.toLowerCase().includes('profissional') || k.toLowerCase().includes('instrutor') || k.toLowerCase().includes('professor'))];
+                    let unK = hsOriginal[hs.findIndex(k => k.toLowerCase() === 'unidade')];
+
+                    for (let i = hi + 1; i < mx.length; i++) {
+                        let r = mx[i]; if (!r || !r.length || r.every(c => c === "")) continue;
+                        let ob = {}; hsOriginal.forEach((h, x) => ob[h] = r[x]);
+                        
+                        let a = cln(ob[aK]), m = cln(ob[mK]);
+                        if (!a || isNaN(parseInt(a)) || !m || !m.toLowerCase().includes('mês')) continue;
+                        
+                        let p = parseInt((ob[pK]||0).toString().replace(/[^\d]/g,''))||0;
+                        let c = parseInt((ob[cK]||0).toString().replace(/[^\d]/g,''))||0;
+                        
+                        let fl = 0;
+                        if(fK && ob[fK] !== undefined && ob[fK] !== '') {
+                            fl = parseInt(ob[fK].toString().replace(/\D/g, ''), 10) || 0;
+                        }
+                        
+                        let rH = ob[hrK], hrF = '00:00';
+                        if (typeof rH === 'number') { 
+                            let tm = Math.round(rH * 24 * 60); 
+                            hrF = `${Math.floor(tm/60).toString().padStart(2,'0')}:${(tm%60).toString().padStart(2,'0')}`; 
+                        } else if (rH) {
+                            let parts = rH.toString().split(':');
+                            if(parts.length >= 2) { hrF = `${parts[0].padStart(2,'0')}:${parts[1].padStart(2,'0').substring(0,2)}`; } 
+                            else { hrF = rH.toString().substring(0, 5).padStart(5, '0'); }
+                        }
+                        
+                        let vSet = cln(ob[sK])||'N/I';
+                        let vMod = cln(ob[mdK])||'N/I';
+
+                        let sLow = vSet.toLowerCase();
+                        let mLow = vMod.toLowerCase();
+                        let isPilat = sLow.includes('pilat') || mLow.includes('pilat');
+                        let isFlex = sLow.includes('flex') || mLow.includes('flex');
+                        let isMat = sLow.includes('mat') || mLow.includes('mat');
+                        
+                        if (isPilat && !isFlex && !isMat) continue; 
+
+                        dOp.push({ p: p, c: c, f: fl, set: vSet, mod: vMod, dia: cln(ob[dK])||'N/I', pro: cln(ob[proK])||'N/I', uni: cln(ob[unK])||'N/I', hr: hrF, mes: m, ano: a });
+                    }
+                    setT('sOp', `Operação: ${fmt(dOp.length)} registros`); el('sOp').className = 'bdg ok'; updY(); popFlt();
+                } else alert("Cabeçalho 'Participantes' não encontrado no ficheiro.");
+            } catch(err) { console.error(err); } finally { hL(); }
+        };
+        if (f.name.toLowerCase().endsWith('.csv')) Papa.parse(f, { header: false, skipEmptyLines: true, complete: r => prc(r.data) });
+        else { let fr = new FileReader(); fr.onload = ev => { let wb = XLSX.read(new Uint8Array(ev.target.result), {type: 'array'}); prc(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, defval: "", raw: false})); }; fr.readAsArrayBuffer(f); }
+    });
+
+    el('fMat').addEventListener('change', async e => {
+        if (!e.target.files.length) return; sL('Processando Matrículas...'); dMat = [];
+        const prcM = (mx, fA) => {
+            try {
+                let hr = -1, mCs = {}, cM = -1;
+                for (let i = 0; i < Math.min(40, mx.length); i++) {
+                    if (!mx[i]) continue; let mf = 0;
+                    mx[i].forEach((c, x) => {
+                        if (!c) return; let s = c.toString().toLowerCase().trim().replace(/[\r\n]/g, '');
+                        if (s.includes('jan')) { mCs[x] = 'Mês 01'; mf++; } else if (s.includes('fev')) { mCs[x] = 'Mês 02'; mf++; }
+                        else if (s.includes('mar')) { mCs[x] = 'Mês 03'; mf++; } else if (s.includes('abr')||s.includes('abel')) { mCs[x] = 'Mês 04'; mf++; }
+                        else if (s.includes('mai')||s.includes('mal')) { mCs[x] = 'Mês 05'; mf++; } else if (s.includes('jun')) { mCs[x] = 'Mês 06'; mf++; }
+                        else if (s.includes('jul')) { mCs[x] = 'Mês 07'; mf++; } else if (s.includes('ago')) { mCs[x] = 'Mês 08'; mf++; }
+                        else if (s.includes('set')) { mCs[x] = 'Mês 09'; mf++; } else if (s.includes('out')) { mCs[x] = 'Mês 10'; mf++; }
+                        else if (s.includes('nov')) { mCs[x] = 'Mês 11'; mf++; } else if (s.includes('dez')) { mCs[x] = 'Mês 12'; mf++; }
+                        if (s.includes('setor')||s.includes('teor')||s.includes('modalidad')||s.includes('desc')) cM = x;
+                    }); if (mf >= 1 && cM !== -1) { hr = i; break; }
+                }
+                let fAno = fA; if (fAno === "N/I" && hr !== -1) { for (let j = 0; j <= hr; j++) { let ym = (mx[j]||[]).join(' ').match(/(202\d)/); if (ym) { fAno = ym[1]; break; } } }
+                if (hr !== -1 && cM !== -1 && fAno !== "N/I") {
+                    for (let i = hr + 1; i < mx.length; i++) {
+                        let r = mx[i]; if (!r || !r[cM]) continue;
+                        let rv = cln(r[cM]); if (rv.toLowerCase().includes('total') || rv.toLowerCase().includes('descri')) continue;
+                        let sets = mapSetor(rv); if (!sets.length) continue;
+                        Object.keys(mCs).forEach(x => { let v = parseInt((r[x]||0).toString().replace(/[^\d.-]/g, '')); if (v > 0) sets.forEach(s => dMat.push({ ano: fAno, mes: mCs[x], set: s, atv: v })); });
+                    }
+                }
+            } catch(err) { console.error("Erro mat", err); }
+        };
+        try {
+            for (let f of e.target.files) {
+                let fa = "N/I", ym = f.name.match(/(202\d)/); if (ym) fa = ym[1];
+                if (f.name.toLowerCase().endsWith('.csv')) await new Promise(rs => Papa.parse(f, { header: false, skipEmptyLines: true, complete: r => { prcM(r.data, fa); rs(); } }));
+                else { let d = await f.arrayBuffer(), wb = XLSX.read(new Uint8Array(d), {type: 'array'}); for (let sn of wb.SheetNames) prcM(XLSX.utils.sheet_to_json(wb.Sheets[sn], {header: 1, raw: false, defval: ""}), fa); }
+            }
+            setT('sMat', `Matrículas: ${fmt(dMat.length)} registros`); el('sMat').className = 'bdg ok2'; updY(); popFlt();
+        } catch(e) { console.error(e); } finally { hL(); }
+    });
+
+    function updY() {
+        let ys = new Set(); dOp.forEach(d => d.ano && ys.add(d.ano)); dMat.forEach(m => m.ano && ys.add(m.ano));
+        let c = el('y-box'); if(!c) return;
+        let yHtml = `<span>SELECIONE O ANO:</span><button class="y-btn ${gY==='all'?'ativo':''}" onclick="setY('all')">Todos</button>`;
+        Array.from(ys).sort().forEach(y => yHtml += `<button class="y-btn ${gY===y?'ativo':''}" onclick="setY('${y}')">${y}</button>`);
+        c.innerHTML = yHtml;
+    }
+
+    function setY(y) { gY = y; updY(); run(); }
+
+    function popFlt() {
+        let fs = { mes: new Set(), uni: new Set(), set: new Set(), mod: new Set(), dia: new Set(), pro: new Set() };
+        dOp.forEach(d => { fs.mes.add(d.mes); fs.uni.add(d.uni); fs.set.add(d.set); fs.mod.add(d.mod); fs.dia.add(d.dia); fs.pro.add(d.pro); });
+        dMat.forEach(m => { fs.mes.add(m.mes); fs.set.add(m.set); });
+        
+        ['mes','set','mod','uni','dia','pro'].forEach(k => { 
+            let e = el(`f-${k}`); if(!e) return; 
+            let html = '<option value="all">Todos</option>'; Array.from(fs[k]).sort().forEach(v => html += `<option value="${v}">${v}</option>`); e.innerHTML = html; e.value = 'all'; 
+        });
+        run();
+    }
+
+    function getSel() {
+        const ks = ['mes','set','mod','uni','dia','pro']; let sl = {}; ks.forEach(k => sl[k] = el(`f-${k}`) ? el(`f-${k}`).value : 'all');
+        ks.forEach(tk => {
+            let v = new Set();
+            dOp.forEach(d => { if(gY!=='all' && d.ano!==gY) return; let ok = true; for (let k of ks) if (k !== tk && sl[k] !== 'all' && d[k] !== sl[k]) ok = false; if (ok && d[tk]) v.add(d[tk]); });
+            if (['mes','set'].includes(tk)) dMat.forEach(m => { if(gY!=='all' && m.ano!==gY) return; let ok = true; if (tk !== 'mes' && sl.mes !== 'all' && m.mes !== sl.mes) ok = false; if (tk !== 'set' && sl.set !== 'all' && m.set !== sl.set) ok = false; if (ok && m[tk]) v.add(m[tk]); });
+            let e = el(`f-${tk}`); if(!e) return; 
+            let h = '<option value="all">Todos</option>'; Array.from(v).sort().forEach(x => h += `<option value="${x}">${x}</option>`); e.innerHTML = h;
+            if (sl[tk] !== 'all' && v.has(sl[tk])) { e.value = sl[tk]; e.classList.add('ativo'); } else { e.value = 'all'; sl[tk] = 'all'; e.classList.remove('ativo'); }
+        });
+        return sl;
+    }
+
+    function run() {
+        if (!dOp.length && !dMat.length) return; sL('A Atualizar Painel de Dados...');
+        setTimeout(() => {
+            try {
+                let sl = getSel();
+                let ans = Array.from(new Set(dOp.map(d=>d.ano))).sort();
+                
+                let fO = dOp.filter(d => (gY === 'all' || d.ano === gY) && (sl.mes === 'all' || d.mes === sl.mes) && (sl.uni === 'all' || d.uni === sl.uni) && (sl.set === 'all' || d.set === sl.set) && (sl.mod === 'all' || d.mod === sl.mod) && (sl.dia === 'all' || d.dia === sl.dia) && (sl.pro === 'all' || d.pro === sl.pro));
+                let fM = dMat.filter(m => (gY === 'all' || m.ano === gY) && (sl.mes === 'all' || m.mes === sl.mes) && (sl.set === 'all' || m.set === sl.set));
+                
+                let fY = dOp.filter(d => (sl.mes === 'all' || d.mes === sl.mes) && (sl.uni === 'all' || d.uni === sl.uni) && (sl.set === 'all' || d.set === sl.set) && (sl.mod === 'all' || d.mod === sl.mod) && (sl.dia === 'all' || d.dia === sl.dia) && (sl.pro === 'all' || d.pro === sl.pro));
+                let fS = dOp.filter(d => (sl.uni === 'all' || d.uni === sl.uni) && (sl.set === 'all' || d.set === sl.set) && (sl.mod === 'all' || d.mod === sl.mod) && (sl.dia === 'all' || d.dia === sl.dia) && (sl.pro === 'all' || d.pro === sl.pro));
+
+                let tP = 0, tC = 0, tF = 0, aHr = {}, aDia = {}, aPro = {}, aMix = {}, aEvol = {}, tmOc = {}, aHrOc = {};
+                
+                fO.forEach(d => { 
+                    tP+=d.p; tC+=d.c; tF+=d.f; 
+                    aHr[d.hr]=(aHr[d.hr]||0)+d.p; 
+                    aDia[d.dia]=(aDia[d.dia]||0)+d.p;
+                    if(d.pro!=='N/I'){if(!aPro[d.pro])aPro[d.pro]={p:0,c:0,s:0};aPro[d.pro].p+=d.p;aPro[d.pro].c+=d.c;aPro[d.pro].s+=1;} 
+                    if(!aMix[d.mes])aMix[d.mes]={};aMix[d.mes][d.mod]=(aMix[d.mes][d.mod]||0)+d.p; 
+                    if(!tmOc[d.mod])tmOc[d.mod]={p:0,c:0,s:0};tmOc[d.mod].p+=d.p;tmOc[d.mod].c+=d.c;tmOc[d.mod].s+=1; 
+                    let k=`${d.ano}-${d.mes}`;if(!aEvol[k])aEvol[k]={p:0,m:0};aEvol[k].p+=d.p; 
+                });
+                
+                let aYoy = {}; fY.forEach(d => { 
+                    let sloc = d.set.toLowerCase();
+                    if(sloc.includes('corrida') || sloc === 'n/i') return; 
+                    if(!aYoy[d.set])aYoy[d.set]={}; aYoy[d.set][d.ano]=(aYoy[d.set][d.ano]||0)+d.p; 
+                });
+                
+                let aSaz = {}; fS.forEach(d => { if(!aSaz[d.mes])aSaz[d.mes]={};aSaz[d.mes][d.ano]=(aSaz[d.mes][d.ano]||0)+d.p; });
+                fO.forEach(d => { if(!aHrOc[d.hr])aHrOc[d.hr]={p:0,c:0}; aHrOc[d.hr].p+=d.p; aHrOc[d.hr].c+=d.c; });
+                
+                let tMt = 0, cM = 0, amM = {}; fM.forEach(m => { let k=`${m.ano}-${m.mes}`;amM[k]=(amM[k]||0)+m.atv; if(!aEvol[k])aEvol[k]={p:0,m:0};aEvol[k].m+=m.atv; });
+                Object.values(amM).forEach(v=>{tMt+=v;cM++;}); let mM=cM>0?Math.round(tMt/cM):0;
+
+                setT('k-par', fmt(tP)); setT('k-ses', fmt(fO.length)); setT('k-mat', mM>0?fmt(mM):'N/D'); setT('k-frq', mM>0?fmt(tP/mM)+'x':'-'); setT('k-oc', tC>0?fmt((tP/tC)*100)+'%':'0%'); setT('k-cap', tC>0?`Capacidade: ${fmt(tC)}`:'Capacidade: N/I'); setT('k-flt', fmt(tF));
+                setT('sub-tb-yoy', `Crescimento ${sl.mes!=='all'?sl.mes:'Ano Todo'}`);
+
+                let mS = {}, mTot = 0; fO.forEach(d => { if(!mS[d.set]) mS[d.set]=0; mS[d.set]+=d.p; mTot+=d.p; });
+                let sS = Object.keys(mS).sort((a,b) => mS[b] - mS[a]), bH = '', lH = '';
+                sS.forEach((s, idx) => { let c = pal[idx % pal.length], pc = mTot>0?(mS[s]/mTot)*100:0; bH += `<div class="mix-s" style="width: ${pc}%; background: ${c};"></div>`; lH += `<div class="m-item"><div class="m-dot" style="background: ${c};"></div>${s} ${fmt(pc)}%</div>`; });
+                if(el('mix-bar')) el('mix-bar').innerHTML = bH; if(el('mix-legend')) el('mix-legend').innerHTML = lH;
+
+                Chart.defaults.font.family = "'Inter', sans-serif"; Chart.defaults.color = "#64748B"; 
+
+                let tb = `<tr><th>Setor (Área)</th>`; ans.forEach((a,i)=>{tb+=`<th>${a}</th>`;if(i>0)tb+=`<th>Var%</th>`;}); tb+=`<th>Total</th></tr>`;
+                let tA = {}; ans.forEach(a=>tA[a]=0);
+                Object.keys(aYoy).sort().forEach(s => { 
+                    let sumR = 0; ans.forEach(a => { sumR += (aYoy[s][a]||0); }); if(sumR === 0) return;
+                    tb+=`<tr><td><span class="tbdg">${s}</span></td>`; let ts=0,lv=null; 
+                    ans.forEach((a,i)=>{
+                        let v=aYoy[s][a]||0;ts+=v;tA[a]+=v;tb+=`<td>${fmt(v)}</td>`;
+                        if(i>0){let p=lv>0?((v-lv)/lv)*100:0;tb+=`<td class="${p>=0?'vp':'vn'}">${p>0?'+':''}${fmt(p)}%</td>`;}lv=v;
+                    });
+                    tb+=`<td>${fmt(ts)}</td></tr>`; 
+                });
+                tb+=`<tr class="tot"><td>Geral</td>`; let gt=0,lt=null; ans.forEach((a,i)=>{let v=tA[a];gt+=v;tb+=`<td>${fmt(v)}</td>`;if(i>0){let p=lt>0?((v-lt)/lt)*100:0;tb+=`<td class="${p>=0?'vp':'vn'}">${p>0?'+':''}${fmt(p)}%</td>`;}lt=v;});tb+=`<td>${fmt(gt)}</td></tr>`;
+                if(el('tb-yoy')) el('tb-yoy').innerHTML = tb;
+
+                let oHrD = Object.keys(aHrOc).map(k=>({n:k,oc:aHrOc[k].c>0?(aHrOc[k].p/aHrOc[k].c)*100:0})).filter(x=>x.oc>0).sort((a,b)=>a.n.localeCompare(b.n));
+                bldCh('cOcHr', 'bar', { labels: oHrD.map(d=>d.n), datasets: [{ label: '% Ocupação', data: oHrD.map(d=>d.oc.toFixed(1)), backgroundColor: '#005088', borderRadius: 4 }] }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { max: 100, beginAtZero: true } } });
+
+                let lMs = Object.keys(aSaz).sort(); let dsS = ans.map((a,i) => ({ label: a, data: lMs.map(m=>aSaz[m][a]||null), borderColor: pal[i%pal.length], tension: 0.3, pointRadius: 4 }));
+                bldCh('cLines', 'line', { labels: lMs, datasets: dsS }, { responsive: true, maintainAspectRatio: false, spanGaps: true, plugins: { legend: { position: 'top' } } });
+
+                let eK = Object.keys(aEvol).sort();
+                bldCh('cEvol', 'bar', { labels: eK, datasets: [{ type: 'line', label: 'Matriculados', data: eK.map(k=>aEvol[k].m), borderColor: '#059669', tension: 0.3, yAxisID: 'yM' },{ type: 'bar', label: 'Acessos', data: eK.map(k=>aEvol[k].p), backgroundColor: '#1D4ED8', yAxisID: 'yO' }] }, { responsive: true, maintainAspectRatio: false, scales: { yO: { position: 'left' }, yM: { position: 'right', grid: { drawOnChartArea: false } } } });
+
+                let tm = {}; fO.forEach(d => tm[d.mod] = (tm[d.mod] || 0) + d.p); let tk = Object.keys(tm).sort((a,b) => tm[b] - tm[a]).slice(0, 10);
+                let lMm = Object.keys(aMix).sort(); let dM = tk.map((m, i) => ({ label: m, data: lMm.map(ms => (aMix[ms] && aMix[ms][m]) ? aMix[ms][m] : 0), backgroundColor: pal[i % pal.length], borderRadius: 2 }));
+                let out = lMm.map(ms => { let s = 0; if (aMix[ms]) Object.keys(aMix[ms]).forEach(k => { if (!tk.includes(k)) s += aMix[ms][k]; }); return s; }); 
+                if (out.some(v => v > 0)) dM.push({ label: 'Outras', data: out, backgroundColor: '#CBD5E1', borderRadius: 2 });
+                bldCh('cMix', 'bar', { labels: lMm, datasets: dM }, { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } }, plugins: { legend: { position: 'bottom' } } });
+
+                let dh = Object.keys(aHr).map(k=>({n:k,v:aHr[k]})).sort((a,b)=>a.n.localeCompare(b.n));
+                bldCh('cHr', 'bar', { labels: dh.map(d=>d.n), datasets: [{ data: dh.map(d=>d.v), backgroundColor: '#1D4ED8', borderRadius: 4 }] }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } });
+
+                let dd = Object.keys(aDia).map(k=>({n:k,v:aDia[k]})).sort((a,b)=>['2ª Feira','3ª Feira','4ª Feira','5ª Feira','6ª Feira','Sábado','Domingo'].indexOf(a.n)-['2ª Feira','3ª Feira','4ª Feira','5ª Feira','6ª Feira','Sábado','Domingo'].indexOf(b.n));
+                bldCh('cDia', 'bar', { labels: dd.map(d=>d.n), datasets: [{ data: dd.map(d=>d.v), backgroundColor: '#1D4ED8', borderRadius: 4 }] }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } });
+
+                let dpOc = Object.keys(aPro)
+                    .filter(k => !(sl.pro === 'all' && k.toLowerCase().includes('academia do minas')))
+                    .map(k=>({n:k, oc:aPro[k].c>0?(aPro[k].p/aPro[k].c)*100:0, s:aPro[k].s}))
+                    .filter(p=>p.oc>0).sort((a,b)=>b.oc-a.oc);
+                
+                if(el('wrap-pro-oc')) el('wrap-pro-oc').style.height = dpOc.length > 10 ? (dpOc.length * 28) + 'px' : '100%';
+                
+                bldCh('cProOc', 'bar', { 
+                    labels: dpOc.map(d=>d.n), 
+                    datasets: [{ data: dpOc.map(d=>d.oc.toFixed(1)), backgroundColor: '#D97706', borderRadius: 4, sess: dpOc.map(d=>d.s) }] 
+                }, { 
+                    responsive: true, maintainAspectRatio: false, indexAxis: 'y', 
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: function(c) { return `${c.raw || 0}% de Ocupação (${c.dataset.sess[c.dataIndex]} sessões)`; } } }
+                    }, 
+                    scales: { x: { max: 100 } } 
+                });
+
+                let dpVol = Object.keys(aPro)
+                    .filter(k => !(sl.pro === 'all' && k.toLowerCase().includes('academia do minas')))
+                    .map(k=>({n:k, v:aPro[k].p, s:aPro[k].s}))
+                    .sort((a,b)=>b.v-a.v);
+                
+                if(el('wrap-pro-vol')) el('wrap-pro-vol').style.height = dpVol.length > 10 ? (dpVol.length * 28) + 'px' : '100%';
+                
+                bldCh('cProVol', 'bar', { 
+                    labels: dpVol.map(d=>d.n), 
+                    datasets: [{ data: dpVol.map(d=>d.v), backgroundColor: '#059669', borderRadius: 4, sess: dpVol.map(d=>d.s) }] 
+                }, { 
+                    responsive: true, maintainAspectRatio: false, indexAxis: 'y', 
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: function(c) { return `${fmt(c.raw || 0)} acessos (${c.dataset.sess[c.dataIndex]} sessões)`; } } }
+                    } 
+                });
+
+                let mK = Object.keys(tmOc).map(k => ({ n: k, oc: tmOc[k].c > 0 ? (tmOc[k].p / tmOc[k].c)*100 : 0, s: tmOc[k].s })).filter(x => x.oc > 0).sort((a,b) => b.oc - a.oc);
+                
+                bldCh('cModOc', 'bar', { 
+                    labels: mK.map(d=>d.n), 
+                    datasets: [{ data: mK.map(d=>d.oc.toFixed(1)), backgroundColor: '#059669', borderRadius: 4, sess: mK.map(d=>d.s) }] 
+                }, { 
+                    responsive: true, maintainAspectRatio: false, indexAxis: 'y', 
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: function(c) { return `${c.raw || 0}% de Ocupação (${c.dataset.sess[c.dataIndex]} sessões)`; } } }
+                    }, 
+                    scales: { x: { max: 100 } } 
+                });
+
+            } catch (err) { console.error(err); } finally { hL(); }
+        }, 50);
+    }
+</script>
+</body>
+</html>
